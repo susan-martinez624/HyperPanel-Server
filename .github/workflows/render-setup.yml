@@ -1,0 +1,56 @@
+name: Installer documentation preview
+on:
+  push:
+    branches: [codex/render-setup-beta3]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render WinForms with demo inputs only
+        shell: pwsh
+        run: |
+          $code=Get-Content installer/Setup.cs -Raw
+          $code=$code.Replace('class Setup : Form','partial class Setup : Form').Replace('Shown+=async (s,e)=>await CheckFeature(false);','')
+          Set-Content PreviewSetup.cs $code -Encoding utf8BOM
+          @'
+          using System;
+          using System.Drawing;
+          using System.Windows.Forms;
+          partial class Setup {
+              [STAThread] public static void Preview(){
+                  Application.EnableVisualStyles();
+                  using(var window=new Setup()){
+                      window.drive.Items.Clear();
+                      window.drive.Items.Add(@"D:\HyperPanelData     ·     свободно 480 ГиБ");
+                      window.drive.SelectedIndex=0;
+                      window.go.Enabled=true;
+                      window.Show();
+                      for(int n=0;n<3;n++){
+                          window.ShowStep(n==0?SetupStep.Enable:SetupStep.Install);
+                          if(n==2)window.pass.Text=window.again.Text=new string('x',22);
+                          Application.DoEvents();
+                          using(var b=new Bitmap(window.Width,window.Height)){
+                              window.DrawToBitmap(b,new Rectangle(Point.Empty,b.Size));
+                              b.Save("setup-0"+n+".png",System.Drawing.Imaging.ImageFormat.Png);
+                          }
+                      }
+                  }
+              }
+          }
+          class PreviewEntry { [STAThread] static void Main(){Setup.Preview();} }
+          '@ | Set-Content Entry.cs -Encoding utf8BOM
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /codepage:65001 /main:PreviewEntry /out:Preview.exe /win32icon:installer/setup.ico /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll PreviewSetup.cs Entry.cs installer/InstallPlan.cs installer/PackageDownload.cs
+          if ($LASTEXITCODE) {throw 'Build failed'}
+          .\Preview.exe
+          if ($LASTEXITCODE) {throw 'Render failed'}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: setup-preview
+          path: setup-0*.png
+          if-no-files-found: error
