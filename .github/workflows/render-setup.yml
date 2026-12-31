@@ -45,7 +45,7 @@ jobs:
           }
           class PreviewEntry { [STAThread] static void Main(){Setup.Preview();} }
           '@ | Set-Content Entry.cs -Encoding utf8BOM
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /codepage:65001 /main:PreviewEntry /out:Preview.exe /win32icon:installer/setup.ico /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll PreviewSetup.cs Entry.cs installer/InstallPlan.cs installer/PackageDownload.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /platform:x64 /codepage:65001 /main:PreviewEntry /out:Preview.exe /win32icon:installer\setup.ico /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll PreviewSetup.cs Entry.cs installer\InstallPlan.cs installer\PackageDownload.cs
           if ($LASTEXITCODE) {throw 'Build failed'}
           .\Preview.exe
           if ($LASTEXITCODE) {throw 'Render failed'}
